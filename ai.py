@@ -1,14 +1,19 @@
 """GEMINI: mijoz, xavfsizlik sozlamalari va gen().
 
 gen() vazifalari:
-- Yuklamani modellar orasida teng taqsimlash (round-robin): ikkala model ham ishlaydi.
+- Yuklamani Gemini modellari orasida teng taqsimlash (round-robin). Gemma modellari aylantirilmaydi:
+  ro'yxat oxirida bo'lsa zaxira, boshida bo'lsa (yengil vazifalar) birinchi bo'ladi.
+- Gemma ga JSON rejimi va xavfsizlik sozlamalari yuborilmaydi (qo'llab-quvvatlanmasligi mumkin);
+  system instruction rad etilsa, u birinchi xabarga qo'shib yuboriladi.
+- Gemma xato bersa vaqtincha o'tkazib yuboriladi (429/503: 1 daqiqa, timeout: 2 daqiqa, boshqa xato: 30 daqiqa).
+- Gemma 503 (band) bersa qayta urinilmaydi; Gemma kutish vaqti 20 s, Gemini 30 s (env AI_TIMEOUT).
 - Bir vaqtda ko'pi bilan MAX_CONC ta so'rov (guruh + lichka + relay to'qnashmasin).
 - Har so'rovga vaqt chegarasi (TIMEOUT soniya): osilib qolmaydi.
 - 503/500 bo'lsa bir marta qisqa kutib qayta urinish, keyin keyingi model.
 - 429 (limit) bo'lsa darhol keyingi model.
 - 400 INVALID_ARGUMENT (oxirgi xabar model rolida) bo'lsa bitta "davom eting" qo'shib qayta urinish.
 """
-import asyncio, os, itertools
+import asyncio, os, itertools, time
 from google import genai
 from google.genai import types
 from config import FALLBACKS
@@ -23,19 +28,61 @@ SAFETY = [
               "HARM_CATEGORY_DANGEROUS_CONTENT")]
 
 MAX_CONC = 2        # bir vaqtda ko'pi bilan shuncha so'rov
-TIMEOUT = 40        # bitta so'rov uchun soniya
+TIMEOUT = int(os.environ.get("AI_TIMEOUT", "30"))   # bitta so'rov uchun soniya (Gemini)
+GEMMA_TIMEOUT = 20  # Gemma uchun qisqaroq: band bo'lsa tez keyingi modelga o'tamiz
 RETRY_WAIT = 5      # 503 dan keyin kutish
 _SEM = asyncio.Semaphore(MAX_CONC)
 _RR = itertools.count()
 
 
+_COOL = {}   # model -> qaysi vaqtgacha o'tkazib yuboriladi (faqat Gemma)
+
+
+def _is_gemma(m):
+    return str(m).lower().startswith("gemma")
+
+
 def _order(models):
-    """Boshlang'ich modelni aylantirib, yuklamani teng taqsimlaydi."""
-    order = list(models)
-    if len(order) > 1:
-        s = next(_RR) % len(order)
-        order = order[s:] + order[:s]
-    return order
+    """Gemini'larni aylantirib yuklamani taqsimlaydi; Gemma'lar o'z o'rnida (boshida yoki oxirida)."""
+    models = list(dict.fromkeys(models))      # takrorlar olib tashlanadi (CHAT_MODEL=gemma bo'lsa ham)
+    now = time.time()
+    ms = [m for m in models if _COOL.get(m, 0) <= now] or models
+    g = [m for m in ms if _is_gemma(m)]
+    o = [m for m in ms if not _is_gemma(m)]
+    if len(o) > 1:
+        s = next(_RR) % len(o)
+        o = o[s:] + o[:s]
+    return g + o if models and _is_gemma(models[0]) else o + g
+
+
+_JSON_HINT = "\n\nMUHIM: javobni faqat bitta JSON obyekt sifatida qaytar (``` belgilarsiz)."
+
+
+def _gemma_kw(kw, fold=False):
+    """Gemma uchun so'rovni moslaydi: JSON rejimi va safety olib tashlanadi, kerak bo'lsa system matni xabarga qo'shiladi."""
+    kw = dict(kw)
+    cfg = kw.get("config")
+    if cfg is None:
+        return kw
+    want_json = getattr(cfg, "response_mime_type", None) == "application/json"
+    si = getattr(cfg, "system_instruction", None)
+    upd = {"response_mime_type": None, "safety_settings": None}
+    if isinstance(si, str) and want_json:
+        upd["system_instruction"] = si + _JSON_HINT
+        si = upd["system_instruction"]
+    if fold and isinstance(si, str):
+        upd["system_instruction"] = None
+        c = kw.get("contents")
+        head = types.Content(role="user", parts=[types.Part(text="[Ko'rsatma]\n" + si)])
+        if isinstance(c, list):
+            kw["contents"] = [head] + list(c)
+        elif isinstance(c, str):
+            kw["contents"] = [head, types.Content(role="user", parts=[types.Part(text=c)])]
+    try:
+        kw["config"] = cfg.model_copy(update=upd)
+    except Exception:
+        pass
+    return kw
 
 
 def _fix_tail(kw):
@@ -51,21 +98,29 @@ def _fix_tail(kw):
     return True
 
 
+def _tmo(model):
+    return GEMMA_TIMEOUT if _is_gemma(model) else TIMEOUT
+
+
 async def _call(model, kw):
     async with _SEM:
         return await asyncio.wait_for(
             client.aio.models.generate_content(model=model, **kw),
-            timeout=TIMEOUT)
+            timeout=_tmo(model))
 
 
 async def gen(models=None, **kw):
     kw.pop("model", None)
     last = None
     for model in _order(models or FALLBACKS):
+        gem = _is_gemma(model)
+        fold = False
         for attempt in range(2):
             try:
-                resp = await _call(model, kw)
+                t0 = time.time()
+                resp = await _call(model, _gemma_kw(kw, fold) if gem else kw)
                 if (resp.text or "").strip():
+                    print("MODEL OK:", model, str(round(time.time() - t0, 1)) + "s")
                     return resp
                 fr = None
                 try:
@@ -79,12 +134,20 @@ async def gen(models=None, **kw):
             except asyncio.TimeoutError:
                 last = RuntimeError("Gemini javob bermadi (vaqt tugadi)")
                 print("VAQT TUGADI:", model)
+                if gem:
+                    _COOL[model] = time.time() + 120
                 break
             except Exception as e:
                 last = e
                 s_ = str(e)
                 if "429" in s_ or "RESOURCE_EXHAUSTED" in s_:
                     print("LIMIT, keyingi model:", model, s_[:80])
+                    if gem:
+                        _COOL[model] = time.time() + 60
+                    break
+                if gem and any(k in s_ for k in ("503", "UNAVAILABLE", "500")):
+                    print("GEMMA band (503), keyingi model:", model, s_[:60])
+                    _COOL[model] = time.time() + 60
                     break
                 if any(k in s_ for k in ("503", "UNAVAILABLE", "500")):
                     print("QAYTA URINISH:", model, s_[:80])
@@ -92,10 +155,17 @@ async def gen(models=None, **kw):
                         await asyncio.sleep(RETRY_WAIT)
                         continue
                     break
-                if ("400" in s_ or "INVALID_ARGUMENT" in s_) and attempt == 0 \
-                        and _fix_tail(kw):
+                bad = "400" in s_ or "INVALID_ARGUMENT" in s_
+                if gem and bad and not fold and any(
+                        w in s_.lower() for w in ("instruction", "developer", "system")):
+                    fold = True
+                    print("GEMMA: system instruction xabarga qo'shildi:", model)
+                    continue
+                if bad and attempt == 0 and _fix_tail(kw):
                     print("400: oxiriga 'davom eting' qo'shildi:", model)
                     continue
                 print("MODEL xato, keyingisi:", model, s_[:80])
+                if gem:
+                    _COOL[model] = time.time() + 1800
                 break
     raise last or RuntimeError("Gemini: hech qanday model ishlamadi")
