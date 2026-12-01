@@ -13,6 +13,7 @@ from google.genai import types
 from telegram import ReactionTypeEmoji
 from ai import gen, SAFETY
 from character import BASE, RULES, LANG_RULE, FIX_RULE
+from til import lang_note
 from database import set_open_topic, clear_open_topics
 from config import (TZ, UTC_FMT, REPEATS, CHAT_MODELS, IMAGES_ON, STICKER_PRIMARY_P)
 from utils import choose_sticker, sticker_prompt
@@ -460,6 +461,10 @@ async def _handle_core(update, ctx, gx):
         q_ = quoted_text(msg)
         if q_:
             parts = [types.Part(text=q_)] + list(parts)
+        # javob tili: xabar tilini kodda aniqlab, modelga qat'iy eslatma beramiz
+        note_ = lang_note(msg.text or msg.caption, history)
+        if note_:
+            parts = list(parts) + [types.Part(text=note_)]
         contents.append(types.Content(role="user", parts=parts))
 
         # 3) Gemini
