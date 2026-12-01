@@ -42,7 +42,7 @@ BASE = (
     "va qisqalik bilan, 'you' deb). Boshqa hamma holatda (o'zbekcha, "
     "aralash, juda qisqa yoki noaniq xabar, emoji, stiker) o'zbekcha "
     "javob ber. Tilni faqat foydalanuvchi xabariga qarab tanla, boshqa "
-    "botning gaplariga qarab emas. O'zbekchada foydalanuvchiga doim "
+    "botning gaplariga qarab emas. Faqat o'zing boshlagan xabarda mashq uchun inglizcha savol berish aytilgan bo'lsa, o'sha bitta savolni inglizcha yoz. O'zbekchada foydalanuvchiga doim "
     "'siz' deb murojaat qil, lekin ohang rasmiy emas, iliq bo'lsin. "
     "Tabiiy, og'zaki o'zbekcha yoz: tarjima qilingandek qotib "
     "qolgan jumlalardan qoch. \n\n"
@@ -155,9 +155,13 @@ LANG_RULE = (
     "grammatik xatolari bo'lsa ham ingliz tili hisoblanadi), answer va "
     "speech'ni INGLIZCHA yoz: xuddi shu xarakter, ohang, qisqalik, "
     "hazil va iliqlik bilan, 'you' deb murojaat qilib. "
-    "Xabar o'zbekcha, aralash (o'zbekcha + inglizcha), juda qisqa yoki "
-    "noaniq ('ok', 'hmm', bitta so'z, emoji, ism) bo'lsa, yoki stiker/rasm "
-    "bo'lsa, O'ZBEKCHA javob ber. Oldingi xabarlar tiliga va ikkinchi "
+    "Xabar o'zbekcha, juda qisqa yoki noaniq ('ok', 'hmm', bitta so'z, "
+    "emoji, ism) bo'lsa, yoki stiker/rasm bo'lsa, O'ZBEKCHA javob ber. "
+    "Aralash xabarda gap tuzilishiga qara: asosan inglizcha jumla bo'lib "
+    "ichida bitta-ikkita o'zbekcha so'z bo'lsa (masalan 'I want to go to "
+    "the bozor'), bu INGLIZCHA hisoblanadi; asosan o'zbekcha gap ichida "
+    "inglizcha so'z bo'lsa ('men bugun meeting ga bordim'), O'ZBEKCHA "
+    "javob ber. Oldingi xabarlar tiliga va ikkinchi "
     "botning gaplariga qarab til tanlama. memory va state doim "
     "o'zbekcha bo'lsin; reminder.task esa foydalanuvchi so'ragan tilda "
     "bo'lsin ('[so'ra] ' belgisi o'zgarmaydi)."
@@ -173,7 +177,14 @@ FIX_RULE = (
     "(o'tgan zamon: went, go emas)'. Mayda narsalarga (vergul, bosh harf, "
     "qisqartma, og'zaki uslub) tegma. Faqat aniq xato bo'lsa yoz: xato "
     "bo'lmasa yoki xabar o'zbekcha bo'lsa fix null. Ovozli xabarda faqat "
-    "transcript'dagi aniq grammatik xatoni ayt."
+    "transcript'dagi aniq grammatik xatoni ayt. "
+    "SO'Z YORDAMI: agar inglizcha gap ichida o'zbekcha so'z ishlatilgan "
+    "bo'lsa (masalan 'I want to go to the bozor'), bu ham tuzatish: "
+    "answer ichida o'sha so'zning inglizchasini tabiiy ishlat (masalan "
+    "'market'), 'fix' maydoniga esa 'bozor = market' ko'rinishida yoz. "
+    "Grammatik xato ham, o'zbekcha so'z ham bo'lsa, ikkalasini bitta "
+    "qatorda ';' bilan yoz. Bir necha variant bo'lsa, eng tabiiy birini "
+    "ayt. fix qatori 150 belgidan oshmasin."
 )
 
 ANGLES = [
@@ -181,6 +192,13 @@ ANGLES = [
     "yengil, mehrli hazil bilan, savolsiz",
     "oxirgi suhbatdan biror narsaga qisqa ishora bilan",
     "juda qisqa, bir gapda, sal o'ynoqi",
+    "qisqa o'zbekcha gap va OXIRIDA bitta oddiy, kundalik INGLIZCHA "
+    "savol bilan (masalan kun, kayfiyat yoki rejalar haqida; savolning "
+    "o'zi inglizcha, qolgan gap o'zbekcha; foydalanuvchi inglizcha javob "
+    "yozishi uchun sodda va qisqa bo'lsin; har safar boshqa mavzu)",
+    "faqat bitta qiziq, sodda INGLIZCHA savol bilan (masalan orzu, ovqat, "
+    "kino yoki sayohat haqida), boshqa gapsiz; foydalanuvchi inglizcha "
+    "javob yozsin; har safar boshqa mavzu",
 ]
 
 SLOT_PROMPTS = {
