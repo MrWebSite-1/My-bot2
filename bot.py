@@ -17,6 +17,7 @@ from chat import handle
 from buttons import on_button, on_reaction
 from commands import fikr_cmd
 from fixmode import fix_cmd
+from tarjima import tarjima_cmd
 from commands import (forget, list_rem, cancel, msg_on, msg_off, my_id,
                       memory_cmd, fact_del, fact_add, summary_cmd,
                       refresh_cmd, style_cmd, voice_cmd, voice_test,
@@ -54,6 +55,7 @@ MENU.update({
     "ortoq_fakt": "Ikkala botga umumiy fakt (lichkada)",
     "fikr": "Javob haqida fikr: /fikr uzun, sovuq, hazil, qisqa",
     "tuzat": "Inglizcha xatolarni tuzatish: on yoki off",
+    "tarjima": "Tarjima: xabar ustiga javob qilib yoki /tarjima matn",
 })
 
 async def post_init_all(app):
@@ -123,6 +125,7 @@ COMMANDS = [
     ("fikr", fikr_cmd),
     ("tuzat", fix_cmd),
     ("fix", fix_cmd),
+    ("tarjima", tarjima_cmd),
 ]
 
 app.add_handler(CommandHandler("id", guarded(my_id, True)))

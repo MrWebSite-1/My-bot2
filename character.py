@@ -166,7 +166,16 @@ LANG_RULE = (
     "O'zingning va ikkinchi botning oldingi javoblari tilini "
     "ko'chirma: har safar faqat foydalanuvchining oxirgi xabariga qarab "
     "tanla. memory va state doim o'zbekcha bo'lsin; reminder.task esa "
-    "foydalanuvchi so'ragan tilda bo'lsin ('[so'ra] ' belgisi o'zgarmaydi)."
+    "foydalanuvchi so'ragan tilda bo'lsin ('[so'ra] ' belgisi o'zgarmaydi). "
+    "TARJIMA YORDAMI: agar foydalanuvchi sening inglizcha gapingni "
+    "tushunmasa yoki tarjima so'rasa ('tushunmadim', 'tarjima qil', "
+    "'nima degani', 'o'zbekchada ayt'), yoki biror so'z/ibora ma'nosini "
+    "so'rasa, yoki o'zbekcha gapning inglizchasini so'rasa ('...inglizchada "
+    "qanday aytiladi'): shuni aniq bajar. Oxirgi inglizcha gapingni "
+    "o'zbekchaga tarjima qil, qiyin so'zlarni qisqa tushuntir; "
+    "so'ralgan inglizcha gap yoki so'zni inglizcha ham yoz. Xarakteringni "
+    "saqla, lekin javob qisqa va tushunarli bo'lsin. Inglizcha so'rov "
+    "bo'lsa ham ('what does X mean in Uzbek?') o'zbekcha tarjimani ham ber."
 )
 
 FIX_RULE = (

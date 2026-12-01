@@ -28,9 +28,13 @@ assalomu alaykum gap ish uy oshna bormi nimadir hech kim kimdir
 
 _NOTE_EN = ("[Language note: the user's message is in English. Write "
             "'answer' and 'speech' ONLY in English, whatever language the "
-            "earlier messages were in. No Uzbek words in the reply.]")
+            "earlier messages were in. No Uzbek words in the reply, except when "
+            "the user asks for a translation or the Uzbek meaning of "
+            "something: then give that Uzbek translation too.]")
 _NOTE_UZ = ("[Til eslatmasi: foydalanuvchi xabari o'zbekcha. 'answer' va "
-            "'speech'ni O'ZBEKCHA yoz, oldingi xabarlar inglizcha bo'lsa ham.]")
+            "'speech'ni O'ZBEKCHA yoz, oldingi xabarlar inglizcha bo'lsa ham "
+            "(tarjima yoki inglizcha so'z/gap so'ralgan bo'lsa, o'sha "
+            "so'z/gap inglizcha qoladi).]")
 
 
 def _words(text):
